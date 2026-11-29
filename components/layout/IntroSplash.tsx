@@ -62,6 +62,8 @@ export default function IntroSplash() {
       <video
         ref={video}
         src="/rip-advisor-loader.mp4"
+        width={1280}
+        height={720}
         muted
         playsInline
         autoPlay
@@ -69,12 +71,12 @@ export default function IntroSplash() {
         aria-hidden="true"
         onEnded={leave}
         onError={leave}
-        className="w-full max-w-4xl"
+        className="h-auto w-full max-w-4xl"
       />
       <button
         type="button"
         onClick={leave}
-        className="absolute right-4 bottom-4 rounded-md border border-mist px-4 py-2 text-ash transition-colors hover:bg-vault hover:text-bone"
+        className="absolute right-4 bottom-4 min-h-11 rounded-md border border-mist px-4 py-2 text-ash transition-colors hover:bg-vault hover:text-bone"
       >
         Passer l&apos;intro
       </button>

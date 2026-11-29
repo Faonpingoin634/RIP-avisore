@@ -24,7 +24,7 @@ export default function DeleteReviewButton({ reviewId, cemeteryName, returnToCem
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className="rounded-md border border-blood/60 px-3 py-1.5 font-semibold text-blood hover:bg-blood/10"
+        className="inline-flex min-h-11 items-center justify-center rounded-md border border-blood/60 px-3 py-1.5 font-semibold text-blood hover:bg-blood/10"
       >
         Supprimer
       </button>
@@ -53,7 +53,7 @@ export default function DeleteReviewButton({ reviewId, cemeteryName, returnToCem
           <button
             type="button"
             onClick={() => dialog.current?.close()}
-            className="rounded-md border border-mist px-4 py-2 text-bone hover:bg-vault"
+            className="inline-flex min-h-11 items-center justify-center rounded-md border border-mist px-4 py-2 text-bone hover:bg-vault"
             autoFocus
           >
             Annuler
@@ -61,7 +61,7 @@ export default function DeleteReviewButton({ reviewId, cemeteryName, returnToCem
           <button
             type="submit"
             disabled={pending}
-            className="rounded-md bg-blood px-4 py-2 font-semibold text-crypt hover:opacity-90 disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center rounded-md bg-blood px-4 py-2 font-semibold text-crypt hover:opacity-90 disabled:opacity-60"
           >
             {pending ? "Suppression…" : "Supprimer définitivement"}
           </button>

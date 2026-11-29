@@ -18,7 +18,7 @@ export default function NotFound() {
       <p className="mt-5 text-ash">
         La page que vous cherchez n&apos;existe pas, ou ce lieu n&apos;est pas un cimetière dans OpenStreetMap.
       </p>
-      <Link href="/" className={`mt-8 inline-block ${buttonStyles.primary}`}>
+      <Link href="/" className={`mt-8 ${buttonStyles.primary}`}>
         Retour à la carte
       </Link>
     </div>

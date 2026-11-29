@@ -27,10 +27,10 @@ function iconFor(cemetery: CemeteryMarker): L.DivIcon {
   const ring = rating ? "border-candle bg-vault" : "border-ash/70 bg-tomb";
   const icon = L.divIcon({
     className: "cemetery-marker",
-    html: `<span class="relative flex h-9 w-9 items-center justify-center rounded-full border-2 ${ring} text-xl shadow-lg" aria-hidden="true"><span class="grayscale">🪦</span>${badge}</span>`,
-    iconSize: [36, 36],
-    iconAnchor: [18, 18],
-    popupAnchor: [0, -18],
+    html: `<span class="relative flex h-11 w-11 items-center justify-center rounded-full border-2 ${ring} text-xl shadow-lg" aria-hidden="true"><span class="grayscale">🪦</span>${badge}</span>`,
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
+    popupAnchor: [0, -22],
   });
   iconCache.set(cacheKey, icon);
   return icon;
@@ -57,7 +57,7 @@ function MarkerPopup({ cemetery }: { cemetery: CemeteryMarker }) {
       <Link
         href={cemeteryPath(cemetery)}
         prefetch={false}
-        className="mt-2 inline-block rounded-md bg-candle px-3 py-1.5 font-semibold !text-crypt no-underline hover:bg-candle-dark"
+        className="mt-2 inline-flex min-h-11 items-center justify-center rounded-md bg-candle px-3 py-1.5 font-semibold !text-crypt no-underline hover:bg-candle-dark"
       >
         <OpenLabel />
       </Link>

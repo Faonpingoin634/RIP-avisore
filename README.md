@@ -1,4 +1,4 @@
-# 🪦 RIP-Advisor — le TripAdvisor de l'Au-delà
+# 🪦 RIP-Advisor, le TripAdvisor de l'Au-delà
 
 **➡️ Application en ligne : https://rip-avisore.vercel.app**
 

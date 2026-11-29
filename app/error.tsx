@@ -13,7 +13,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-20 text-center">
-      <p className="text-6xl" aria-hidden="true">👻</p>
+      <p className="text-6xl grayscale" aria-hidden="true">👻</p>
       <h1 className="mt-4 font-display text-3xl font-bold">Un esprit frappeur a dérangé la page</h1>
       <p className="mt-3 text-ash">
         Une erreur inattendue est survenue (serveur ou connexion). Réessayez dans un instant.

@@ -64,7 +64,7 @@ export default function ScoreInput({ name, value, onChange, errors }: Props) {
                 <span aria-hidden="true">{icon}</span>
                 <span className="sr-only">
                   {score} {unit}
-                  {score > 1 ? "s" : ""} — {hints[score - 1]}
+                  {score > 1 ? "s" : ""} : {hints[score - 1]}
                 </span>
               </label>
             </span>

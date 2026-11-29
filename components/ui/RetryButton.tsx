@@ -12,7 +12,7 @@ export default function RetryButton() {
       type="button"
       disabled={pending}
       onClick={() => startTransition(() => router.refresh())}
-      className="rounded-md bg-candle px-4 py-2 font-semibold text-crypt hover:bg-candle-dark disabled:cursor-wait disabled:opacity-60"
+      className="inline-flex min-h-11 items-center justify-center rounded-md bg-candle px-4 py-2 font-semibold text-crypt hover:bg-candle-dark disabled:cursor-wait disabled:opacity-60"
     >
       {pending ? "Nouvel essai…" : "Réessayer"}
     </button>

@@ -62,12 +62,12 @@ export default function PlaceSearch({ map }: { map: LeafletMap | null }) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Rechercher une ville, une adresse…"
           maxLength={100}
-          className="min-w-0 flex-1 rounded-md border border-mist bg-vault px-3 py-2 text-bone placeholder:text-ash"
+          className="min-h-11 min-w-0 flex-1 rounded-md border border-mist bg-vault px-3 py-2 text-bone placeholder:text-ash"
         />
         <button
           type="submit"
           disabled={loading || !map}
-          className="rounded-md bg-candle px-4 py-2 font-semibold text-crypt transition-colors hover:bg-candle-dark disabled:cursor-wait disabled:opacity-60"
+          className="min-h-11 rounded-md bg-candle px-4 py-2 font-semibold text-crypt transition-colors hover:bg-candle-dark disabled:cursor-wait disabled:opacity-60"
         >
           {loading ? "Recherche…" : "Rechercher"}
         </button>
@@ -85,7 +85,7 @@ export default function PlaceSearch({ map }: { map: LeafletMap | null }) {
                 <button
                   type="button"
                   onClick={() => goTo(place)}
-                  className="w-full rounded-md px-3 py-2 text-left text-bone hover:bg-vault"
+                  className="min-h-11 w-full rounded-md px-3 py-2 text-left text-bone hover:bg-vault"
                 >
                   {place.label}
                 </button>

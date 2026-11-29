@@ -11,7 +11,7 @@ const body = Inter({ variable: "--font-body", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: {
-    default: "RIP-Advisor — Le TripAdvisor de l'Au-delà",
+    default: "RIP-Advisor · Le TripAdvisor de l'Au-delà",
     template: "%s · RIP-Advisor",
   },
   description:

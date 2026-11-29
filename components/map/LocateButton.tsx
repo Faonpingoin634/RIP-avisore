@@ -56,7 +56,7 @@ export default function LocateButton({ map }: { map: LeafletMap | null }) {
         {message && (
           <p className="rounded-md border border-mist bg-tomb/95 px-3 py-2 text-blood shadow-xl">
             {message}{" "}
-            <button type="button" onClick={() => setMessage(null)} className="ml-1 text-ash underline">
+            <button type="button" onClick={() => setMessage(null)} className="ml-1 inline-flex min-h-11 items-center px-2 text-ash underline">
               Fermer
             </button>
           </p>
@@ -66,7 +66,7 @@ export default function LocateButton({ map }: { map: LeafletMap | null }) {
         type="button"
         onClick={() => void locate()}
         disabled={locating || !map}
-        className="rounded-full border border-mist bg-tomb px-4 py-2 font-semibold text-bone shadow-xl transition-colors hover:bg-vault disabled:cursor-wait disabled:opacity-60"
+        className="inline-flex min-h-11 items-center justify-center rounded-full border border-mist bg-tomb px-4 py-2 font-semibold text-bone shadow-xl transition-colors hover:bg-vault disabled:cursor-wait disabled:opacity-60"
       >
         <span aria-hidden="true" className="grayscale">📍 </span>
         {locating ? "Localisation…" : "Me localiser"}

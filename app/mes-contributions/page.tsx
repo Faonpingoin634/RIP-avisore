@@ -30,7 +30,7 @@ export default async function MyContributionsPage() {
       {reviews.length === 0 ? (
         <div className="mt-8 rounded-xl border border-dashed border-mist p-8 text-center">
           <p className="text-ash">Parcourez la carte, ouvrez la fiche d&apos;un cimetière et partagez votre ressenti.</p>
-          <Link href="/" className={`mt-4 inline-block ${buttonStyles.primary}`}>
+          <Link href="/" className={`mt-4 ${buttonStyles.primary}`}>
             Explorer la carte
           </Link>
         </div>

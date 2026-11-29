@@ -5,7 +5,7 @@ import { signOutAction } from "@/app/actions/auth";
 import { getCurrentUser } from "@/lib/auth/session";
 import AuthLinks from "./AuthLinks";
 
-const linkClass = "rounded-md px-3 py-1.5 text-bone no-underline transition-colors hover:bg-vault";
+const linkClass = "inline-flex min-h-11 items-center justify-center rounded-md px-3 py-1.5 text-bone no-underline transition-colors hover:bg-vault";
 
 export default async function SiteHeader() {
   const user = await getCurrentUser();

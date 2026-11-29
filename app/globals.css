@@ -172,3 +172,10 @@ html[data-intro="off"] .intro-splash {
 .marker-cluster span {
   font-size: 0.9375rem;
 }
+
+/* Zoom buttons: 44px tap targets on touch screens (Leaflet's default is 30px). */
+.leaflet-touch.leaflet-container .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+}
