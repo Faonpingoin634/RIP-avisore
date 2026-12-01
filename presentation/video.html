@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>RIP-Advisor · Présentation stop motion</title>
+<style>
+  @font-face { font-family: "Cinzel"; src: url("fonts/cinzel.woff2") format("woff2"); font-weight: 600 700; }
+  @font-face { font-family: "Inter"; src: url("fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+  html, body { margin: 0; height: 100%; background: #0b0a0e; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080" aria-label="Présentation animée de RIP-Advisor"></canvas>
+<script>
+/* =====================================================================
+ * RIP-Advisor : présentation en stop motion (canvas 1920×1080, 12 i/s).
+ * Chaque image est calculée à partir de son numéro : rendu déterministe,
+ * léger tremblement des découpages papier d'une image à l'autre.
+ * Modes : lecture (défaut, clic = lancer avec le son), ?export=1, ?stills=12,40,…
+ * ===================================================================== */
+const W = 1920, H = 1080, FPS = 12;
+const C = {
+  crypt: "#121016", tomb: "#1c1922", vault: "#27222f", mist: "#3d3648",
+  bone: "#ece8f1", ash: "#bab2c6", candle: "#e0c078", candleDark: "#c9a55a",
+  blood: "#f19a9a", moss: "#9fd6a8", water: "#8cc3f0", stone: "#2a2531", paper: "#e6e0d4",
+};
+const TITLE = "Cinzel", BODY = "Inter", MONO = "Consolas, 'Cascadia Mono', monospace", EMOJI = "'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji'";
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+let F = 0; // image en cours
+let SHAKE = 0; // 1 = tout tremble (scène d'ouverture), 0 = seuls les titres tremblent
+
+/* ---------- hasard déterministe ---------- */
+function hash(a, b = 0) {
+  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function sid(s) { let h = 7; for (const ch of String(s)) h = (Math.imul(h, 31) + ch.codePointAt(0)) | 0; return h; }
+const rnd = (id, k = 0) => hash(sid(id), k);            // stable
+const wob = (id, k = 0) => hash(sid(id) + F * 7919, k) - 0.5; // change à chaque image
+
+/* ---------- temps ---------- */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, p) => a + (b - a) * p;
+function backOut(p) { const s = 1.6; p -= 1; return p * p * ((s + 1) * p + s) + 1; }
+/** progression 0→1 entre start et start+dur (secondes), avec rebond */
+function at(t, start, dur = 0.5, ease = backOut) { const p = clamp((t - start) / dur); return p <= 0 ? 0 : p >= 1 ? 1 : ease(p); }
+const lin = (t, start, dur) => clamp((t - start) / dur);
+
+/* ---------- découpages papier ---------- */
+/** bord découpé aux ciseaux : décalage stable par point, recalculé à la position actuelle de la forme */
+function roughPoly(key, pts, amp = 1.6) {
+  return pts.map((p, i) => [p[0] + (rnd(key, i * 2) - 0.5) * amp * 2, p[1] + (rnd(key, i * 2 + 1) - 0.5) * amp * 2]);
+}
+function rrPts(x, y, w, h, r) {
+  const pts = [], seg = 34;
+  const edge = (x1, y1, x2, y2) => { const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / seg)); for (let i = 0; i < n; i++) pts.push([lerp(x1, x2, i / n), lerp(y1, y2, i / n)]); };
+  const arc = (cx, cy, a0) => { for (let i = 0; i < 4; i++) { const a = a0 + (i / 4) * Math.PI / 2; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } };
+  edge(x + r, y, x + w - r, y); arc(x + w - r, y + r, -Math.PI / 2);
+  edge(x + w, y + r, x + w, y + h - r); arc(x + w - r, y + h - r, 0);
+  edge(x + w - r, y + h, x + r, y + h); arc(x + r, y + h - r, Math.PI / 2);
+  edge(x, y + h - r, x, y + r); arc(x + r, y + r, Math.PI);
+  return pts;
+}
+function tombPts(x, y, w, h) {
+  const pts = [], r = w / 2, seg = 34;
+  for (let yy = y + h; yy > y + r; yy -= seg) pts.push([x, yy]);
+  for (let i = 0; i <= 12; i++) { const a = Math.PI + (i / 12) * Math.PI; pts.push([x + r + Math.cos(a) * r, y + r + Math.sin(a) * r]); }
+  for (let yy = y + r; yy < y + h; yy += seg) pts.push([x + w, yy]);
+  pts.push([x + w, y + h]);
+  return pts;
+}
+function pathOf(pts) { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); }
+/** feuille de papier découpée : ombre portée, aplat, bord */
+function sheet(key, pts, { fill = C.tomb, stroke = C.mist, lw = 2, shadow = 9 } = {}) {
+  const p = roughPoly(key, pts);
+  if (shadow) { ctx.save(); ctx.translate(shadow * 0.6, shadow); pathOf(p); ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fill(); ctx.restore(); }
+  pathOf(p); ctx.fillStyle = fill; ctx.fill();
+  if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+const card = (key, x, y, w, h, o = {}) => sheet(key + `|${w}|${h}`, rrPts(x, y, w, h, o.r ?? 14), o);
+
+/** pose un élément avec le petit tremblement de l'animation image par image */
+function piece(id, cx, cy, fn, { amp = 1.6, rot = 0.5, dx = 0, dy = 0, scale = 1, angle = 0, shake = SHAKE } = {}) {
+  amp *= shake; rot *= shake;
+  ctx.save();
+  ctx.translate(cx + dx + wob(id, 1) * amp * 2, cy + dy + wob(id, 2) * amp * 2);
+  ctx.rotate(((wob(id, 3) * rot * 2) + angle) * Math.PI / 180);
+  if (scale !== 1) ctx.scale(scale, scale);
+  ctx.translate(-cx, -cy);
+  fn();
+  ctx.restore();
+}
+
+/* ---------- texte ---------- */
+function font(size, family = BODY, weight = 400) { return `${weight} ${size}px ${family}`; }
+function text(str, x, y, { size = 32, family = BODY, weight = 400, color = C.bone, align = "left", base = "alphabetic" } = {}) {
+  ctx.font = font(size, family, weight); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(str, x, y);
+}
+function emoji(e, x, y, size, { gray = true, alpha = 1 } = {}) {
+  ctx.save(); if (gray) ctx.filter = "grayscale(1)"; ctx.globalAlpha *= alpha;
+  ctx.font = `${size}px ${EMOJI}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(e, x, y); ctx.restore();
+}
+/** lettres découpées qui tombent une à une */
+function dropText(id, str, x, y, t, start, { size = 96, family = TITLE, weight = 700, color = C.bone, align = "center", stagger = 0.045 } = {}) {
+  ctx.font = font(size, family, weight);
+  const chars = [...str], widths = chars.map((ch) => ctx.measureText(ch).width), total = widths.reduce((a, b) => a + b, 0);
+  let cx = align === "center" ? x - total / 2 : x;
+  chars.forEach((ch, i) => {
+    const p = at(t, start + i * stagger, 0.35);
+    if (p > 0 && ch !== " ") piece(`${id}:${i}`, cx + widths[i] / 2, y, () => text(ch, cx, y, { size, family, weight, color }), { amp: 1.2, rot: 2.2, dy: (1 - p) * -90, shake: 1 });
+    cx += widths[i];
+  });
+}
+/** texte tapé lettre par lettre */
+function typeText(str, x, y, t, start, cps = 28, o = {}) {
+  const n = Math.floor(Math.max(0, t - start) * cps);
+  if (n <= 0) return;
+  text(str.slice(0, n), x, y, o);
+}
+/** paragraphe découpé qui glisse en place */
+function slideText(id, str, x, y, t, start, o = {}) {
+  const p = at(t, start, 0.45);
+  if (p <= 0) return;
+  piece(id, x, y, () => text(str, x, y, o), { dy: (1 - p) * 40, amp: 1, rot: 0.25 });
+}
+
+/* ---------- décor ---------- */
+const grains = [0, 1, 2, 3].map((k) => {
+  const g = document.createElement("canvas"); g.width = 480; g.height = 270;
+  const gc = g.getContext("2d"), img = gc.createImageData(480, 270);
+  for (let i = 0; i < img.data.length; i += 4) { const v = hash(i, k + 11) * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+  gc.putImageData(img, 0, 0); return g;
+});
+function background() {
+  ctx.fillStyle = C.crypt; ctx.fillRect(0, 0, W, H);
+  const flicker = 0.26 + hash(F, 99) * 0.06;
+  const g = ctx.createRadialGradient(W / 2, -80, 60, W / 2, 200, 1100);
+  g.addColorStop(0, `rgba(224,192,120,${flicker * 0.32})`); g.addColorStop(0.45, `rgba(61,54,72,${flicker})`); g.addColorStop(1, "rgba(18,16,22,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function finish() {
+  // grain de pellicule qui « bout », vignette, scintillement d'exposition
+  ctx.save(); ctx.globalAlpha = 0.05; ctx.globalCompositeOperation = "overlay"; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(grains[Math.floor(hash(F, 5) * 4)], 0, 0, W, H); ctx.restore();
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 1.05);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.62)");
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = `rgba(0,0,0,${hash(F, 6) * 0.05})`; ctx.fillRect(0, 0, W, H);
+}
+function ornament(cx, y, w, p = 1) {
+  if (p <= 0) return;
+  const half = (w / 2) * p;
+  ctx.save(); ctx.globalAlpha = 0.75;
+  let g = ctx.createLinearGradient(cx - half, 0, cx - 14, 0); g.addColorStop(0, "rgba(61,54,72,0)"); g.addColorStop(1, C.mist);
+  ctx.fillStyle = g; ctx.fillRect(cx - half, y, half - 14, 2);
+  g = ctx.createLinearGradient(cx + 14, 0, cx + half, 0); g.addColorStop(0, C.mist); g.addColorStop(1, "rgba(61,54,72,0)");
+  ctx.fillStyle = g; ctx.fillRect(cx + 14, y, half - 14, 2);
+  ctx.translate(cx, y + 1); ctx.rotate(Math.PI / 4); ctx.fillStyle = C.candle; ctx.fillRect(-6, -6, 12, 12);
+  ctx.restore();
+}
+/** en-tête commun : numéro de chapitre + titre */
+function heading(t, kicker, title) {
+  slideText("kick" + kicker, kicker.toUpperCase(), 110, 110, t, 0.1, { size: 26, weight: 600, color: C.candle, family: BODY });
+  dropText("ttl" + title, title, 108, 190, t, 0.25, { size: 70, align: "left", stagger: 0.025 });
+  if (t > 0.9) { ctx.save(); ctx.translate(-W / 2 + 110 + 260, 0); ornament(W / 2, 222, 520, at(t, 0.9, 0.5)); ctx.restore(); }
+}
+/** flèche tracée à la main */
+function arrow(id, x1, y1, x2, y2, p = 1, color = C.ash) {
+  if (p <= 0) return;
+  const ex = lerp(x1, x2, p), ey = lerp(y1, y2, p), mx = (x1 + ex) / 2 + (rnd(id, 1) - 0.5) * 30, my = (y1 + ey) / 2 - 18;
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.setLineDash([12, 10]);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx + wob(id, 2) * 3 * SHAKE, my + wob(id, 3) * 3 * SHAKE, ex, ey); ctx.stroke();
+  ctx.setLineDash([]);
+  if (p > 0.95) { const a = Math.atan2(ey - my, ex - mx); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - 18 * Math.cos(a - 0.45), ey - 18 * Math.sin(a - 0.45)); ctx.moveTo(ex, ey); ctx.lineTo(ex - 18 * Math.cos(a + 0.45), ey - 18 * Math.sin(a + 0.45)); ctx.stroke(); }
+  ctx.restore();
+}
+/** tampon encreur qui s'abat */
+function stamp(id, label, x, y, t, start, color = C.blood, size = 40) {
+  const p = lin(t, start, 0.25);
+  if (p <= 0) return;
+  const s = p < 1 ? lerp(2.2, 1, p) : 1, a = -8 + rnd(id) * 6;
+  piece(id, x, y, () => {
+    ctx.font = font(size, BODY, 800); const w = ctx.measureText(label).width + 40;
+    ctx.save(); ctx.globalAlpha = p < 1 ? p : 0.95; ctx.strokeStyle = color; ctx.lineWidth = 5;
+    pathOf(roughPoly(id + "s", rrPts(x - w / 2, y - size * 0.85, w, size * 1.5, 8), 2.4)); ctx.stroke();
+    text(label, x, y + size * 0.05, { size, weight: 800, color, align: "center", base: "middle" }); ctx.restore();
+  }, { scale: s, angle: a, amp: 0.8, rot: 0.3 });
+}
+/** fiche de requête (papier clair) */
+function slip(id, label, x, y, { w = 280, color = C.crypt, size = 26 } = {}) {
+  piece(id, x + w / 2, y + 30, () => {
+    card(id, x, y, w, 60, { fill: C.paper, stroke: null, r: 6, shadow: 7 });
+    text(label, x + w / 2, y + 31, { size, family: MONO, weight: 700, color, align: "center", base: "middle" });
+  }, { amp: 1.8, rot: 1.2 });
+}
+/** marqueur de carte identique à celui du site */
+function marker(id, x, y, p, rating = null) {
+  if (p <= 0) return;
+  piece(id, x, y, () => {
+    sheet(id + "m", rrPts(x - 26, y - 26, 52, 52, 26), { fill: rating ? C.vault : C.tomb, stroke: rating ? C.candle : "rgba(186,178,198,0.7)", lw: 3, shadow: 5 });
+    emoji("🪦", x, y + 2, 28);
+    if (rating) {
+      card(id + "b", x + 10, y - 44, 58, 30, { fill: C.candle, stroke: C.crypt, r: 15, shadow: 0 });
+      text(rating, x + 39, y - 28, { size: 19, weight: 800, color: C.crypt, align: "center", base: "middle" });
+    }
+  }, { scale: p, amp: 1.2, rot: 1 });
+}
+/** carte papier stylisée (rues, fleuve) */
+function mapSheet(key, x, y, w, h) {
+  card(key, x, y, w, h, { fill: "#17151c", r: 10 });
+  ctx.save(); pathOf(roughPoly(key + `|${w}|${h}`, rrPts(x, y, w, h, 10))); ctx.clip();
+  ctx.strokeStyle = "rgba(61,54,72,0.9)"; ctx.lineCap = "round";
+  for (let i = 0; i < 26; i++) {
+    ctx.lineWidth = rnd(key, i) > 0.7 ? 6 : 3; ctx.beginPath();
+    let px = x + rnd(key, i + 100) * w, py = y + rnd(key, i + 200) * h; ctx.moveTo(px, py);
+    for (let k = 0; k < 4; k++) { px += (rnd(key, i * 9 + k) - 0.5) * 380; py += (rnd(key, i * 7 + k + 50) - 0.5) * 300; ctx.lineTo(px, py); }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(140,195,240,0.22)"; ctx.lineWidth = 22; ctx.beginPath();
+  ctx.moveTo(x - 20, y + h * 0.35); ctx.bezierCurveTo(x + w * 0.3, y + h * 0.15, x + w * 0.5, y + h * 0.75, x + w + 20, y + h * 0.55); ctx.stroke();
+  ctx.restore();
+}
+
+/* =====================================================================
+ * Scènes
+ * ===================================================================== */
+const scenes = [];
+const scene = (dur, draw) => scenes.push({ dur, draw });
+
+// 0 · Ouverture
+scene(7, (t) => {
+  // sol
+  sheet("ground", [[-20, 900], [400, 870], [900, 890], [1400, 865], [1940, 885], [1940, 1100], [-20, 1100]], { fill: "#0d0c10", stroke: C.mist });
+  // tombes qui sortent de terre
+  const tombs = [["t1", 960, 300, 0.2], ["t2", 640, 180, 0.9], ["t3", 1280, 200, 1.2]];
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, 890); ctx.clip();
+  for (const [id, cx, h, s] of tombs) {
+    const p = at(t, s, 0.9), w = id === "t1" ? 250 : 150, top = 890 - h * 1.4;
+    piece(id, cx, top, () => {
+      sheet(id, tombPts(cx - w / 2, top, w, h * 1.4 + 20), { fill: C.stone, stroke: C.mist, lw: 3 });
+      if (id === "t1") text("RIP", cx, top + 190, { size: 74, family: TITLE, weight: 700, color: C.ash, align: "center" });
+    }, { dy: (1 - p) * h * 1.5, amp: 1, rot: 0.4 });
+  }
+  ctx.restore();
+  dropText("title", "RIP-Advisor", W / 2, 300, t, 1.5, { size: 140 });
+  if (t > 2.4) typeText("Le TripAdvisor de l'Au-delà", W / 2, 385, t, 2.4, 22, { size: 46, color: C.ash, align: "center" });
+  ornament(W / 2, 425, 560, at(t, 3.6, 0.6));
+  // chauve-souris qui traverse par bonds
+  if (t > 3.2 && t < 6.6) { const p = (t - 3.2) / 3.4; emoji("🦇", lerp(1980, -60, p), 520 + Math.sin(p * 14) * 40, 64); }
+  slideText("pitch", "Une carte des vrais cimetières du monde, et vos avis sur leur ambiance.", W / 2, 1010, t, 4.4, { size: 36, align: "center" });
+});
+
+// 1 · Le concept
+scene(9, (t) => {
+  heading(t, "01 · Le concept", "Une carte, des avis");
+  const p = at(t, 0.4, 0.6);
+  piece("map1", 560, 650, () => mapSheet("map1", 110, 300, 900, 680), { dy: (1 - p) * 700, amp: 1, rot: 0.2 });
+  if (p >= 1) {
+    const pins = [[250, 440], [330, 700], [900, 400], [840, 820], [250, 880], [560, 640], [920, 620], [600, 880]];
+    pins.forEach(([x, y], i) => marker("pin" + i, x, y, at(t, 1.2 + i * 0.22, 0.3), i === 5 ? "4,5" : null));
+    const q = at(t, 3.3, 0.4);
+    if (q > 0) piece("pop", 560, 470, () => {
+      card("pop", 400, 380, 420, 190, { fill: C.tomb, r: 12 });
+      text("exemple", 796, 408, { size: 18, color: C.ash, align: "right" });
+      text("Cimetière de quartier", 425, 440, { size: 30, family: TITLE, weight: 700 });
+      emoji("💀", 442, 479, 24); text("4,5/5 · 2 avis", 470, 488, { size: 26, color: C.ash });
+      card("popbtn", 425, 506, 180, 46, { fill: C.candle, stroke: null, r: 8, shadow: 0 });
+      text("Voir la fiche", 515, 530, { size: 22, weight: 700, color: C.crypt, align: "center", base: "middle" });
+    }, { scale: q });
+  }
+  const items = [
+    ["🗺️", "Carte mondiale", "Cimetières OpenStreetMap chargés à la volée"],
+    ["💀", "Une note en crânes", "et l'humidité des caveaux en gouttes"],
+    ["🦇", "Une ambiance", "Paisible, hanté, gothique chic…"],
+    ["👻", "Un compte", "pour écrire, modifier, supprimer ses avis"],
+  ];
+  items.forEach(([e, h, d], i) => {
+    const q = at(t, 1.8 + i * 1.1, 0.5);
+    if (q <= 0) return;
+    const y = 300 + i * 170;
+    piece("it" + i, 1450, y + 70, () => {
+      card("it" + i, 1080, y, 740, 145, { fill: C.tomb });
+      emoji(e, 1150, y + 72, 56);
+      text(h, 1210, y + 62, { size: 36, weight: 700 });
+      text(d, 1210, y + 106, { size: 27, color: C.ash });
+    }, { dx: (1 - q) * 900 });
+  });
+});
+
+// 2 · Un avis
+scene(9, (t) => {
+  heading(t, "02 · Un avis", "Ce que l'on note");
+  const p = at(t, 0.4, 0.6);
+  const X = 150, Y = 300;
+  piece("rev", X + 500, Y + 290, () => {
+    card("rev", X, Y, 1000, 600, { fill: C.tomb, stroke: C.candle });
+    text("fantome_42", X + 50, Y + 75, { size: 34, weight: 700 });
+    text("29 nov. 2026", X + 950, Y + 75, { size: 28, color: C.ash, align: "right" });
+    for (let i = 0; i < 5; i++) { const q = at(t, 1.2 + i * 0.18, 0.3); if (q > 0) piece("sk" + i, X + 80 + i * 68, Y + 150, () => emoji("💀", X + 80 + i * 68, Y + 150, 52, { alpha: i < 4 ? 1 : 0.28 }), { scale: q }); }
+    for (let i = 0; i < 5; i++) { const q = at(t, 2.3 + i * 0.18, 0.3); if (q > 0) piece("dr" + i, X + 80 + i * 68, Y + 235, () => emoji("💧", X + 80 + i * 68, Y + 235, 48, { alpha: i < 2 ? 1 : 0.28 }), { scale: q }); }
+    [["🦇", "Gothique chic"], ["🕊️", "Paisible"]].forEach(([e, l], i) => {
+      const q = at(t, 3.4 + i * 0.3, 0.35); if (q <= 0) return;
+      const x = X + 50 + i * 320;
+      piece("chip" + i, x + 130, Y + 320, () => { card("chip" + i, x, Y + 292, 295, 58, { fill: C.vault, r: 29, shadow: 4 }); emoji(e, x + 40, Y + 322, 30); text(l, x + 72, Y + 331, { size: 27 }); }, { scale: q });
+    });
+    typeText("Voisins d'un calme absolu. Les caveaux", X + 50, Y + 440, t, 4.3, 30, { size: 32 });
+    typeText("sont un peu humides en novembre.", X + 50, Y + 488, t, 5.6, 30, { size: 32 });
+  }, { dy: (1 - p) * 800, amp: 1, rot: 0.2 });
+  const notes = [["1 à 5 crânes", Y + 150, 1.6], ["1 à 5 gouttes", Y + 235, 2.7], ["1 à 3 ambiances parmi 6", Y + 322, 3.9], ["10 à 2000 caractères", Y + 465, 6.6]];
+  notes.forEach(([l, y, s], i) => {
+    arrow("na" + i, 1250, y, 1170, y, lin(t, s, 0.4), C.candle);
+    slideText("nt" + i, l, 1280, y + 12, t, s + 0.3, { size: 34, weight: 600, color: C.bone });
+  });
+  slideText("rule", "Un seul avis par personne et par cimetière.", 1280, Y + 600, t, 7.4, { size: 28, color: C.ash });
+});
+
+// 3 · La stack
+scene(8, (t) => {
+  heading(t, "03 · La stack", "Les outils");
+  const tools = [
+    ["Next.js", "App Router, TS strict"], ["Supabase", "PostgreSQL et Auth"],
+    ["Leaflet", "Carte et regroupements"], ["OpenStreetMap", "Overpass et Nominatim"],
+    ["Zod", "Validation partagée"], ["Tailwind CSS", "Thème sombre lisible"],
+    ["Vitest", "Tests unitaires"], ["Vercel", "Hébergement"],
+  ];
+  tools.forEach(([n, d], i) => {
+    const col = i % 4, row = Math.floor(i / 4), x = 110 + col * 430, y = 330 + row * 300;
+    const q = at(t, 0.8 + i * 0.45, 0.45);
+    if (q <= 0) return;
+    piece("tool" + i, x + 195, y + 110, () => {
+      card("tool" + i, x, y, 390, 230, { fill: C.tomb });
+      text(n, x + 36, y + 100, { size: 40, weight: 800, color: i % 2 ? C.bone : C.candle });
+      text(d, x + 36, y + 160, { size: 26, color: C.ash });
+    }, { dy: (1 - q) * -700, angle: (rnd("tool" + i) - 0.5) * 5 });
+  });
+});
+
+// 4 · Les cellules
+scene(11, (t) => {
+  heading(t, "04 · Technique", "Le monde en cellules de 0,1°");
+  const MX = 110, MY = 290, CS = 116, COLS = 8, ROWS = 6;
+  const p = at(t, 0.3, 0.6);
+  piece("map2", MX + 464, MY + 348, () => {
+    mapSheet("map2", MX, MY, COLS * CS, ROWS * CS);
+    ctx.save(); ctx.strokeStyle = "rgba(186,178,198,0.35)"; ctx.lineWidth = 2;
+    const g = lin(t, 0.9, 0.8);
+    for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(MX + c * CS, MY); ctx.lineTo(MX + c * CS, MY + ROWS * CS * g); ctx.stroke(); }
+    for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(MX, MY + r * CS); ctx.lineTo(MX + COLS * CS * g, MY + r * CS); ctx.stroke(); }
+    ctx.restore();
+  }, { dy: (1 - p) * 700, amp: 1, rot: 0.15 });
+  // fenêtre visible : 4 × 3 cellules (≤ 16)
+  const vc = [2, 1], vw = 4, vh = 3;
+  const vp = at(t, 1.8, 0.5);
+  if (vp > 0) {
+    let k = 0;
+    for (let r = 0; r < vh; r++) for (let c = 0; c < vw; c++, k++) {
+      const q = at(t, 2.4 + k * 0.2, 0.25); if (q <= 0) continue;
+      const x = MX + (vc[0] + c) * CS, y = MY + (vc[1] + r) * CS, id = `${489 - r}_${22 + c}`;
+      ctx.save(); ctx.globalAlpha = q; ctx.fillStyle = id === "488_23" ? "rgba(224,192,120,0.32)" : "rgba(224,192,120,0.14)"; ctx.fillRect(x + 3, y + 3, CS - 6, CS - 6); ctx.restore();
+      piece("cid" + id, x + CS / 2, y + 22, () => text(id, x + CS / 2, y + 28, { size: 21, family: MONO, weight: 700, color: id === "488_23" ? C.candle : C.bone, align: "center" }), { amp: 0.6, rot: 0.3 });
+      if (t > 5.2) for (let m = 0; m < 2; m++) marker(`cm${id}${m}`, x + (m ? 0.72 : 0.3) * CS, y + 0.7 * CS, at(t, 5.2 + k * 0.08 + m * 0.1, 0.25) * 0.6);
+    }
+    ctx.save(); ctx.strokeStyle = C.candle; ctx.lineWidth = 5; ctx.setLineDash([18, 12]);
+    piece("vp", 0, 0, () => ctx.strokeRect(MX + vc[0] * CS, MY + vc[1] * CS, vw * CS * vp, vh * CS * vp), { amp: 1.2, rot: 0 });
+    ctx.restore();
+    if (vp >= 1) text("zone affichée", MX + vc[0] * CS, MY + vc[1] * CS - 14, { size: 22, weight: 600, color: C.candle });
+  }
+  // côté droit : formule + règles
+  const q = at(t, 3.2, 0.5);
+  if (q > 0) piece("code", 1460, 380, () => {
+    card("code", 1100, 290, 720, 190, { fill: "#0d0c10", r: 10 });
+    text("id = floor(lat×10)_floor(lon×10)", 1135, 355, { size: 29, family: MONO, weight: 700, color: C.candle });
+    text("Paris (48,85 ; 2,35)", 1135, 420, { size: 28, family: MONO, color: C.ash });
+    text("→ \"488_23\"", 1500, 420, { size: 28, family: MONO, weight: 700, color: C.bone });
+  }, { dx: (1 - q) * 800 });
+  const rules = ["Zoom ≥ 12 : cellules visibles, 16 au plus", "Appels après 400 ms sans bouger la carte", "Cellules déjà chargées gardées en mémoire", "Dézoomé : seulement les cimetières notés"];
+  rules.forEach((r, i) => {
+    const s = 5.4 + i * 1.1;
+    if (t > s) { const y = 560 + i * 105; piece("rd" + i, 1125, y - 10, () => { ctx.save(); ctx.translate(1125, y - 10); ctx.rotate(Math.PI / 4); ctx.fillStyle = C.candle; ctx.fillRect(-7, -7, 14, 14); ctx.restore(); }); }
+    slideText("rule" + i, r, 1160, 560 + i * 105, t, s, { size: 31 });
+  });
+});
+
+// 5 · Overpass côté serveur
+scene(10, (t) => {
+  heading(t, "05 · Technique", "OpenStreetMap, appelé côté serveur");
+  const boxes = [["nav", 110, 470, 330, "Navigateur", "la carte Leaflet"], ["srv", 640, 470, 400, "Serveur Next.js", "/api/cemeteries"]];
+  boxes.forEach(([id, x, y, w, h, d], i) => {
+    const q = at(t, 0.5 + i * 0.4, 0.45); if (q <= 0) return;
+    piece(id, x + w / 2, y + 80, () => { card(id, x, y, w, 170, { fill: C.tomb }); text(h, x + w / 2, y + 72, { size: 36, weight: 700, align: "center" }); text(d, x + w / 2, y + 122, { size: 26, family: id === "srv" ? MONO : BODY, color: C.ash, align: "center" }); }, { dy: (1 - q) * -500 });
+  });
+  const eps = ["overpass-api.de", "overpass.private.coffee", "maps.mail.ru"];
+  eps.forEach((e, i) => {
+    const q = at(t, 1.4 + i * 0.3, 0.45); if (q <= 0) return;
+    const y = 300 + i * 190;
+    piece("ep" + i, 1480, y + 70, () => { card("ep" + i, 1240, y, 560, 140, { fill: C.tomb }); text(`Serveur ${i + 1}`, 1270, y + 55, { size: 24, color: C.ash }); text(e, 1270, y + 100, { size: 27, family: MONO, weight: 700 }); }, { dx: (1 - q) * 600 });
+  });
+  // la requête voyage par bonds
+  const r1 = lin(t, 2.6, 1.0);
+  if (r1 > 0 && r1 < 1) slip("rq", "?cell=488_23", lerp(300, 650, Math.floor(r1 * 6) / 6), 400);
+  arrow("a1", 445, 555, 635, 555, lin(t, 2.6, 0.6));
+  arrow("a2", 1045, 520, 1235, 370, lin(t, 3.7, 0.4));
+  stamp("s429", "429", 1735, 370, t, 4.2, C.blood, 34);
+  arrow("a3", 1045, 555, 1235, 560, lin(t, 4.8, 0.4));
+  stamp("s200", "200", 1735, 560, t, 5.3, C.moss, 34);
+  arrow("a4", 1235, 610, 1045, 610, lin(t, 5.8, 0.4), C.moss);
+  stamp("cache", "Cache 7 jours", 840, 720, t, 6.3, C.candle, 32);
+  slideText("deg1", "Chaque serveur a 20 s pour répondre, sinon on passe au suivant.", 110, 900, t, 7.0, { size: 32 });
+  slideText("deg2", "Tous en panne : mode dégradé avec les cimetières déjà en base, jamais d'écran bloquant.", 110, 960, t, 7.9, { size: 32, color: C.ash });
+});
+
+// 6 · Fiche créée à la demande
+scene(9, (t) => {
+  heading(t, "06 · Technique", "Une fiche créée au premier clic");
+  const steps = [
+    ["1", "Chercher en base", "(osm_type, osm_id)", "absent", C.ash],
+    ["2", "Demander à Overpass", "way(123);|out center tags;", null],
+    ["3", "Vérifier le tag", "landuse=cemetery ou amenity=grave_yard", "sinon : 404", C.blood],
+    ["4", "Enregistrer", "upsert par le client admin, côté serveur", null],
+  ];
+  steps.forEach(([n, h, d, tag, tc], i) => {
+    const x = 110 + i * 445, y = 330, q = at(t, 0.6 + i * 1.3, 0.5);
+    if (q <= 0) return;
+    piece("st" + i, x + 185, y + 210, () => {
+      sheet("st" + i, tombPts(x, y, 370, 430), { fill: C.tomb, stroke: C.mist });
+      text(n, x + 185, y + 150, { size: 84, family: TITLE, weight: 700, color: C.candle, align: "center" });
+      text(h, x + 185, y + 235, { size: 31, weight: 700, align: "center" });
+      const words = d.split(" "); let lines = [], cur = "";
+      ctx.font = font(24, MONO, 400);
+      for (const w of words) { const nx = cur ? cur + " " + w : w; if (ctx.measureText(nx).width > 320) { lines.push(cur); cur = w; } else cur = nx; }
+      lines.push(cur);
+      if (d.includes("|")) lines = d.split("|");
+      lines.forEach((l, k) => text(l, x + 185, y + 290 + k * 34, { size: 24, family: MONO, color: C.ash, align: "center" }));
+    }, { dy: (1 - q) * 500 });
+    if (tag) stamp("tag" + i, tag, x + 185, y + 520, t, 1.3 + i * 1.3, tc, 30);
+    if (i < 3) arrow("sa" + i, x + 378, y + 230, x + 438, y + 230, lin(t, 1.3 + i * 1.3, 0.3), C.candle);
+  });
+  slideText("quote", "Les données viennent toujours d'OpenStreetMap, jamais du navigateur.", W / 2, 1000, t, 6.4, { size: 36, weight: 600, color: C.candle, align: "center" });
+});
+
+// 7 · Sécurité
+scene(13, (t) => {
+  heading(t, "07 · Sécurité", "Trois couches indépendantes");
+  const walls = [["1", "Zod", "côté serveur"], ["2", "getUser()", "dans chaque action"], ["3", "RLS", "+ contraintes SQL"]];
+  const WX = [760, 1180, 1600], WW = 230;
+  // trois tentatives, chacune arrêtée par une couche différente (dessinées sous les murs)
+  const tries = [["rating: 6", 640, 2.4, 0, "Refusé"], ["sans session", 740, 5.0, 1, "Non connecté"], ["avis de B", 840, 7.6, 2, "Interdit"]];
+  const SW = 170;
+  tries.forEach(([label, y, s, stop], i) => {
+    const p = lin(t, s, 1.2);
+    if (p > 0) slip("try" + i, label, lerp(-260, WX[stop] - WW / 2 - SW - 12, Math.floor(p * 8) / 8), y - 30, { w: SW, size: 21 });
+  });
+  walls.forEach(([n, h, d], i) => {
+    const q = at(t, 0.6 + i * 0.5, 0.6); if (q <= 0) return;
+    const x = WX[i] - WW / 2;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, 905); ctx.clip();
+    piece("w" + i, WX[i], 600, () => {
+      sheet("w" + i, tombPts(x, 290, WW, 630), { fill: C.stone, stroke: C.mist, lw: 3 });
+      text(n, WX[i], 410, { size: 80, family: TITLE, weight: 700, color: C.candle, align: "center" });
+      text(h, WX[i], 485, { size: i === 1 ? 29 : 34, family: i === 1 ? MONO : BODY, weight: 700, align: "center" });
+      text(d, WX[i], 528, { size: 21, color: C.ash, align: "center" });
+    }, { dy: (1 - q) * 640 });
+    ctx.restore();
+  });
+  ctx.fillStyle = C.mist; ctx.fillRect(80, 905, W - 160, 3);
+  tries.forEach(([, y, s, stop, word], i) => stamp("ts" + i, word, WX[stop], y, t, s + 1.3, C.blood, 26));
+  slideText("sec1", "Le user_id vient toujours de la session, jamais du formulaire.", W / 2, 990, t, 10.4, { size: 34, weight: 600, color: C.candle, align: "center" });
+});
+
+// 8 · Le CRUD
+scene(9, (t) => {
+  heading(t, "08 · Le CRUD", "Créer, lire, modifier, supprimer");
+  const ops = [["C", "Créer", "un avis par cimetière"], ["R", "Lire", "sur la fiche et dans|« Mes contributions »"], ["U", "Modifier", "« (modifié) » s'affiche"], ["D", "Supprimer", "après confirmation"]];
+  ops.forEach(([l, h, d], i) => {
+    const x = 110 + i * 435, q = at(t, 0.6 + i * 0.35, 0.45); if (q <= 0) return;
+    piece("op" + i, x + 195, 400, () => {
+      card("op" + i, x, 290, 390, 220, { fill: C.tomb });
+      text(l, x + 40, 395, { size: 90, family: TITLE, weight: 700, color: C.candle });
+      text(h, x + 130, 365, { size: 36, weight: 700 });
+      d.split("|").forEach((l, k) => text(l, x + 130, 410 + k * 32, { size: 23, color: C.ash }));
+    }, { dy: (1 - q) * -500 });
+  });
+  const dp = at(t, 2.5, 0.5);
+  if (dp > 0) slip("dup", "2e avis, même cimetière", lerp(-500, 110, dp), 640, { w: 470, size: 26 });
+  arrow("dupa", 600, 670, 800, 670, lin(t, 3.2, 0.4), C.blood);
+  stamp("dupcode", "23505", 940, 670, t, 3.7, C.blood, 36);
+  const q = at(t, 4.6, 0.5);
+  if (q > 0) piece("msg", 1430, 680, () => {
+    card("msg", 1100, 590, 720, 190, { fill: C.crypt, stroke: "rgba(241,154,154,0.6)" });
+    text("Vous avez déjà donné votre avis", 1135, 655, { size: 31, color: C.blood });
+    text("sur ce cimetière.", 1135, 697, { size: 31, color: C.blood });
+    text("Modifier mon avis", 1135, 748, { size: 29, weight: 700, color: C.blood });
+    ctx.fillStyle = C.blood; ctx.fillRect(1135, 756, 250, 2);
+  }, { scale: q });
+  slideText("nopg", "Jamais de message brut de PostgreSQL à l'écran.", 110, 900, t, 6.0, { size: 32, color: C.ash });
+});
+
+// 9 · Qualité
+scene(8, (t) => {
+  heading(t, "09 · Qualité", "Vérifié avant chaque livraison");
+  const checks = ["132 tests Vitest au vert", "ESLint et TypeScript strict, zéro erreur", "Build de production Next.js", "En ligne sur Vercel", "Contraste AA, clavier, cibles tactiles de 44 px"];
+  checks.forEach((c, i) => {
+    const y = 340 + i * 125, s = 0.7 + i * 1.0;
+    const q = at(t, s, 0.4); if (q <= 0) return;
+    piece("cb" + i, 170, y, () => card("cb" + i, 140, y - 34, 64, 64, { fill: C.vault, r: 8, shadow: 5 }), { scale: q });
+    if (t > s + 0.45) piece("tick" + i, 172, y, () => { ctx.save(); ctx.strokeStyle = C.moss; ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(152, y); ctx.lineTo(168, y + 18); ctx.lineTo(196, y - 22); ctx.stroke(); ctx.restore(); }, { amp: 1.5, rot: 2 });
+    slideText("ck" + i, c, 250, y + 14, t, s + 0.1, { size: 40 });
+  });
+});
+
+// 10 · Clôture
+scene(8, (t) => {
+  sheet("ground2", [[-20, 905], [500, 880], [1000, 900], [1500, 875], [1940, 895], [1940, 1100], [-20, 1100]], { fill: "#0d0c10", stroke: C.mist });
+  const p = at(t, 0.2, 0.9);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, 900); ctx.clip();
+  piece("tEnd", 960, 560, () => { sheet("tEnd", tombPts(835, 470, 250, 460), { fill: C.stone, stroke: C.mist, lw: 3 }); text("RIP", 960, 660, { size: 74, family: TITLE, weight: 700, color: C.ash, align: "center" }); }, { dy: (1 - p) * 460, amp: 1, rot: 0.4 });
+  ctx.restore();
+  dropText("endT", "Reposez en paix.", W / 2, 230, t, 1.0, { size: 92, stagger: 0.035 });
+  dropText("endT2", "Notez en paix.", W / 2, 345, t, 1.8, { size: 92, stagger: 0.035, color: C.candle });
+  ornament(W / 2, 395, 520, at(t, 2.8, 0.5));
+  slideText("url", "rip-avisore.vercel.app", W / 2, 990, t, 3.2, { size: 42, weight: 700, color: C.candle, align: "center" });
+  slideText("cred", "Données © contributeurs OpenStreetMap (licence ODbL) · Géocodage Nominatim · Voix : ElevenLabs", W / 2, 1045, t, 3.8, { size: 24, color: C.ash, align: "center" });
+});
+
+/* ---------- montage calé sur la narration ---------- */
+const VOICE_DELAY = 0.5, VOICE_TAIL = 1.4; // la voix démarre 0,5 s après le début de la scène
+let voices = [], starts = [], TOTAL = 0;
+
+async function loadVoices(ac) {
+  voices = await Promise.all(scenes.map(async (_, i) => {
+    // narration ElevenLabs (.mp3) en priorité, sinon voix Windows (.wav)
+    for (const ext of ["mp3", "wav"]) {
+      const res = await fetch(`voice/scene${String(i).padStart(2, "0")}.${ext}`);
+      if (res.ok) return ac.decodeAudioData(await res.arrayBuffer());
+    }
+    return null;
+  }));
+  // chaque scène dure au moins le temps de sa narration ; ses animations s'étirent d'autant
+  scenes.forEach((sc, i) => {
+    sc.base ??= sc.dur;
+    const need = voices[i] ? voices[i].duration + VOICE_DELAY + VOICE_TAIL : 0;
+    sc.dur = Math.max(sc.base, need);
+    sc.stretch = sc.base / Math.max(sc.base, sc.dur - VOICE_TAIL);
+  });
+  starts = []; let acc = 0;
+  for (const sc of scenes) { starts.push(acc); acc += Math.round(sc.dur * FPS); }
+  TOTAL = acc;
+}
+
+function render(frame) {
+  F = frame;
+  let i = starts.length - 1; while (starts[i] > frame) i--;
+  const local = frame - starts[i], len = Math.round(scenes[i].dur * FPS);
+  ctx.save();
+  SHAKE = i === 0 ? 1 : 0;
+  ctx.translate(wob("cam", 1) * 2 * SHAKE, wob("cam", 2) * 2 * SHAKE); // la caméra ne bouge qu'à l'ouverture
+  background();
+  scenes[i].draw((local / FPS) * scenes[i].stretch);
+  ctx.restore();
+  finish();
+  // coupe : quelques images au noir par paliers en fin et en début de scène
+  const fadeOut = len - local, fadeIn = local + 1;
+  const k = Math.min(fadeOut <= 3 ? fadeOut / 4 : 1, (i > 0 && fadeIn <= 2) ? fadeIn / 3 : 1, i === 0 ? clamp(local / 4) : 1);
+  if (k < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - k})`; ctx.fillRect(0, 0, W, H); }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
+async function ready() { await Promise.all([document.fonts.load(`700 40px ${TITLE}`), document.fonts.load(`400 40px ${BODY}`), document.fonts.load(`800 40px ${BODY}`)]); }
+
+/** joue les narrations et dessine chaque image en suivant l'horloge audio (synchro exacte) */
+async function run(ac, output, onFrame) {
+  const t0 = ac.currentTime + 0.4;
+  voices.forEach((buf, i) => {
+    if (!buf) return;
+    const src = ac.createBufferSource(); src.buffer = buf; src.connect(output);
+    src.start(t0 + starts[i] / FPS + VOICE_DELAY);
+  });
+  let last = -1;
+  render(0); onFrame();
+  for (;;) {
+    const f = Math.floor((ac.currentTime - t0) * FPS);
+    if (f >= TOTAL) break;
+    if (f >= 0 && f !== last) { render(f); onFrame(); last = f; }
+    await sleep(4);
+  }
+}
+
+/**
+ * Export image par image (plus rapide que le temps réel, aucune image perdue) :
+ * chaque image est encodée en H.264 avec son horodatage exact, la narration est
+ * mixée hors ligne puis encodée en AAC ; render.mjs assemble ensuite le MP4.
+ */
+async function exportVideo() {
+  const SR = 48000;
+  const probe = new OfflineAudioContext(1, 1, SR);
+  await loadVoices(probe);
+  const seconds = TOTAL / FPS;
+  const post = (path, body) => fetch(path, { method: "POST", body });
+
+  // ---- son : narration mixée hors ligne, puis AAC ----
+  const mix = new OfflineAudioContext(1, Math.ceil(seconds * SR), SR);
+  voices.forEach((buf, i) => {
+    if (!buf) return;
+    const src = mix.createBufferSource(); src.buffer = buf; src.connect(mix.destination);
+    src.start(starts[i] / FPS + VOICE_DELAY);
+  });
+  const pcm = (await mix.startRendering()).getChannelData(0);
+  const audio = { chunks: [], description: null };
+  const aenc = new AudioEncoder({
+    output: (chunk, meta) => { const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); audio.chunks.push({ ts: chunk.timestamp, dur: chunk.duration, data: d }); if (meta?.decoderConfig?.description) audio.description = new Uint8Array(meta.decoderConfig.description); },
+    error: (e) => post("/log", "audio : " + e),
+  });
+  aenc.configure({ codec: "mp4a.40.2", sampleRate: SR, numberOfChannels: 1, bitrate: 128_000 });
+  for (let i = 0; i < pcm.length; i += 4800) {
+    const part = pcm.slice(i, Math.min(pcm.length, i + 4800));
+    aenc.encode(new AudioData({ format: "f32-planar", sampleRate: SR, numberOfFrames: part.length, numberOfChannels: 1, timestamp: Math.round((i / SR) * 1e6), data: part }));
+  }
+  await aenc.flush();
+
+  // ---- image : H.264, une image clé toutes les 2 s ----
+  const video = { chunks: [], description: null };
+  const venc = new VideoEncoder({
+    output: (chunk, meta) => { const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); video.chunks.push({ ts: chunk.timestamp, key: chunk.type === "key", data: d }); if (meta?.decoderConfig?.description) video.description = new Uint8Array(meta.decoderConfig.description); },
+    error: (e) => post("/log", "vidéo : " + e),
+  });
+  venc.configure({ codec: "avc1.640028", width: W, height: H, bitrate: 10_000_000, framerate: FPS, avc: { format: "avc" } });
+  for (let f = 0; f < TOTAL; f++) {
+    render(f);
+    const frame = new VideoFrame(canvas, { timestamp: Math.round((f * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
+    venc.encode(frame, { keyFrame: f % (FPS * 2) === 0 });
+    frame.close();
+    while (venc.encodeQueueSize > 6) await sleep(5);
+    if (f % 240 === 0) await post("/log", `image ${f} / ${TOTAL}`);
+  }
+  await venc.flush();
+
+  // ---- envoi : description JSON + données brutes concaténées ----
+  const meta = {
+    fps: FPS, width: W, height: H, sampleRate: SR, frames: TOTAL,
+    video: { description: [...video.description], samples: video.chunks.map((c) => [c.ts, c.key ? 1 : 0, c.data.length]) },
+    audio: { description: [...audio.description], samples: audio.chunks.map((c) => [c.ts, c.dur, c.data.length]) },
+  };
+  await post("/export-meta", JSON.stringify(meta));
+  await post("/export-data", new Blob([...video.chunks.map((c) => c.data), ...audio.chunks.map((c) => c.data)]));
+}
+async function stills(list) {
+  await loadVoices(new OfflineAudioContext(1, 1, 48000));
+  // « 4@9.5 » = scène 4, 9,5 s après son début ; « -2@0 » = 2 s avant la fin de la scène 0, etc.
+  list = list.map((e) => { const [sc, sec] = String(e).split("@").map(Number); return sec === undefined ? sc : starts[sc] + Math.round((sec < 0 ? scenes[sc].dur + sec : sec) * FPS); });
+  for (const f of list) { render(f); const b = await new Promise((r) => canvas.toBlob(r, "image/png")); await fetch(`/still?f=${f}`, { method: "POST", body: b }); }
+  await fetch("/done", { method: "POST", body: String(TOTAL) });
+}
+/** lecture dans le navigateur : un clic lance la vidéo avec le son */
+async function play() {
+  const ac = new AudioContext();
+  await loadVoices(ac);
+  render(0);
+  ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, W, H);
+  text("Cliquer pour lancer la présentation (avec le son)", W / 2, H / 2, { size: 44, weight: 600, color: C.candle, align: "center" });
+  canvas.addEventListener("click", async () => { await ac.resume(); run(ac, ac.destination, () => {}); }, { once: true });
+}
+
+ready().then(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.has("export")) exportVideo().catch((e) => fetch("/log", { method: "POST", body: "erreur : " + e }));
+  else if (q.has("stills")) stills(q.get("stills").split(","));
+  else play();
+});
+</script>
+</body>
+</html>

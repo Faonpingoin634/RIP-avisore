@@ -42,3 +42,10 @@ next-env.d.ts
 
 # env example is versioned
 !.env.example
+
+# presentation video: heavy export and discarded voice tests
+/presentation/*.mp4
+/presentation/voice-samples/
+
+# local editor settings
+/.claude/
