@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>RIP-Advisor · Dossier de présentation</title>
+<style>
+  @font-face { font-family: "Cinzel"; src: url("../fonts/cinzel.woff2") format("woff2"); font-weight: 600 700; }
+  @font-face { font-family: "Inter"; src: url("../fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --crypt: #121016; --tomb: #1c1922; --vault: #27222f; --mist: #3d3648;
+    --bone: #ece8f1; --ash: #bab2c6; --candle: #e0c078; --blood: #f19a9a; --moss: #9fd6a8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--crypt); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Inter, system-ui, sans-serif; color: var(--bone); font-size: 19px; line-height: 1.5; }
+  .slide {
+    position: relative; width: 1280px; height: 720px; overflow: hidden; padding: 56px 72px 48px;
+    background: radial-gradient(ellipse 90% 420px at 50% 0, rgb(61 54 72 / 0.35), transparent), var(--crypt);
+    break-after: page;
+  }
+  .slide:last-child { break-after: auto; }
+  .kicker { color: var(--candle); font-weight: 600; font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase; }
+  h1, h2, h3 { font-family: Cinzel, Georgia, serif; font-weight: 700; margin: 0; }
+  h2 { font-size: 40px; line-height: 1.15; margin-top: 6px; }
+  h3 { font-size: 21px; color: var(--candle); margin-bottom: 8px; }
+  .ornament { display: flex; align-items: center; gap: 12px; width: 340px; margin: 14px 0 26px; }
+  .ornament::before, .ornament::after { content: ""; height: 1px; flex: 1; }
+  .ornament::before { background: linear-gradient(90deg, transparent, var(--mist)); }
+  .ornament::after { background: linear-gradient(90deg, var(--mist), transparent); }
+  .ornament span { width: 10px; height: 10px; background: var(--candle); transform: rotate(45deg); }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--ash); }
+  .grid { display: grid; gap: 22px; }
+  .card { background: var(--tomb); border: 1px solid var(--mist); border-radius: 12px; padding: 18px 22px; }
+  .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+  ul { margin: 0 0 12px; padding-left: 0; list-style: none; }
+  li { position: relative; padding-left: 22px; margin-bottom: 7px; }
+  li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 7px; height: 7px; background: var(--candle); transform: rotate(45deg); }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.92em; color: var(--candle); background: rgb(224 192 120 / 0.08); padding: 1px 5px; border-radius: 4px; }
+  img.shot { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--mist); }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--mist); vertical-align: top; }
+  th { color: var(--ash); font-weight: 600; font-size: 16px; }
+  td:first-child { color: var(--candle); font-weight: 600; white-space: nowrap; }
+  .num { position: absolute; right: 40px; bottom: 26px; color: var(--ash); font-size: 15px; }
+  .layer { display: flex; gap: 16px; align-items: flex-start; }
+  .layer b.n { font-family: Cinzel, serif; font-size: 40px; line-height: 1; color: var(--candle); min-width: 30px; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Couverture -->
+<section class="slide" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:110px">
+  <svg width="130" height="170" viewBox="0 0 130 170" aria-hidden="true">
+    <path d="M5 165 V65 A60 60 0 0 1 125 65 V165 Z" fill="#2a2531" stroke="#3d3648" stroke-width="3"/>
+    <text x="65" y="98" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="34" fill="#bab2c6">RIP</text>
+  </svg>
+  <h1 style="font-size:84px;margin-top:22px">RIP-Advisor</h1>
+  <p style="font-size:28px;color:var(--ash);margin-top:6px">Le TripAdvisor de l'Au-delà</p>
+  <div class="ornament" style="margin:20px auto"><span></span></div>
+  <p style="font-size:22px">Dossier de présentation du projet</p>
+  <p class="muted">Application en ligne&nbsp;: <span style="color:var(--candle)">rip-avisore.vercel.app</span> · Décembre 2026</p>
+</section>
+
+<!-- 2 · Le but -->
+<section class="slide">
+  <div class="kicker">01 · Le projet</div>
+  <h2>Noter les cimetières du monde entier</h2>
+  <div class="ornament"><span></span></div>
+  <div class="grid" style="grid-template-columns:1.25fr 1fr">
+    <div>
+      <p style="font-size:22px">RIP-Advisor est une carte mondiale des vrais cimetières, issus d'OpenStreetMap. Une fois connecté, chacun peut laisser un avis sur le voisinage, l'ambiance et le taux d'humidité des caveaux.</p>
+      <p class="muted">Un ton décalé, mais une application sérieuse&nbsp;: de vraies données, de vrais comptes, et des avis protégés côté serveur.</p>
+    </div>
+    <div class="card">
+      <h3>Les objectifs fixés</h3>
+      <ul>
+        <li>Un <b>CRUD complet et sécurisé côté serveur</b> sur les avis&nbsp;: c'est le critère principal.</li>
+        <li>Une application <b>déployée sur Vercel</b>.</li>
+        <li>Un dépôt qui <b>démarre sur une machine vierge</b> en suivant le README.</li>
+        <li><b>Aucune fonctionnalité à moitié faite</b>&nbsp;: moins de fonctions, toutes finies.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="num">2</div>
+</section>
+
+<!-- 3 · Fonctionnalités -->
+<section class="slide">
+  <div class="kicker">02 · Fonctionnalités</div>
+  <h2>Ce que l'on peut faire</h2>
+  <div class="ornament"><span></span></div>
+  <div class="grid" style="grid-template-columns:1fr 1.15fr;align-items:start">
+    <ul style="font-size:19px">
+      <li><b>Carte mondiale</b>&nbsp;: cimetières chargés à la volée selon la zone affichée, regroupés quand ils sont nombreux.</li>
+      <li><b>Recherche de lieu</b> («&nbsp;Buenos Aires&nbsp;») et bouton <b>«&nbsp;Me localiser&nbsp;»</b>.</li>
+      <li><b>Comptes</b>&nbsp;: inscription avec pseudo, connexion, déconnexion.</li>
+      <li><b>Fiche d'un cimetière</b>&nbsp;: infos OpenStreetMap, note moyenne, humidité moyenne, avis.</li>
+      <li><b>Avis</b>&nbsp;: créer, lire, modifier, supprimer les siens.</li>
+      <li><b>«&nbsp;Mes contributions&nbsp;»</b>&nbsp;: tous ses avis au même endroit.</li>
+    </ul>
+    <img class="shot" src="img/carte.png" alt="Carte des cimetières autour de Paris" />
+  </div>
+  <div class="num">3</div>
+</section>
+
+<!-- 4 · Un avis -->
+<section class="slide">
+  <div class="kicker">03 · Un avis</div>
+  <h2>Ce que l'on note</h2>
+  <div class="ornament"><span></span></div>
+  <div class="grid" style="grid-template-columns:0.9fr 1fr 1fr;align-items:start">
+    <div>
+      <ul>
+        <li>Une note de <b>1 à 5 crânes</b>.</li>
+        <li>L'humidité des caveaux, de <b>1 à 5 gouttes</b>.</li>
+        <li><b>1 à 3 ambiances</b> parmi six&nbsp;: paisible, voisins bruyants, gothique chic, touristique, hanté, abandonné.</li>
+        <li>Un commentaire de <b>10 à 2000 caractères</b>.</li>
+        <li><b>Un seul avis</b> par personne et par cimetière.</li>
+      </ul>
+      <p class="muted">Un avis modifié affiche «&nbsp;(modifié)&nbsp;». La suppression demande une confirmation.</p>
+    </div>
+    <img class="shot" src="img/formulaire-crop.png" alt="Formulaire d'avis" />
+    <img class="shot" src="img/fiche-crop.png" alt="Avis publié sur la fiche" />
+  </div>
+  <div class="num">4</div>
+</section>
+
+<!-- 5 · Stack -->
+<section class="slide">
+  <div class="kicker">04 · Technique</div>
+  <h2>La stack</h2>
+  <div class="ornament"><span></span></div>
+  <table style="font-size:19px">
+    <tr><th>Rôle</th><th>Choix</th></tr>
+    <tr><td>Framework</td><td>Next.js 16 (App Router, Server Actions), TypeScript strict</td></tr>
+    <tr><td>Base de données et comptes</td><td>Supabase&nbsp;: PostgreSQL, Auth et Row Level Security, via <code>@supabase/ssr</code></td></tr>
+    <tr><td>Carte</td><td>Leaflet, <code>react-leaflet</code>, <code>react-leaflet-cluster</code></td></tr>
+    <tr><td>Données</td><td>API Overpass (cimetières) et Nominatim (recherche), appelées côté serveur uniquement</td></tr>
+    <tr><td>Validation</td><td>zod, mêmes schémas côté navigateur et côté serveur</td></tr>
+    <tr><td>Style</td><td>Tailwind CSS 4, thème sombre «&nbsp;gothique chic&nbsp;» au contraste AA</td></tr>
+    <tr><td>Tests</td><td>Vitest&nbsp;: 132 tests</td></tr>
+    <tr><td>Hébergement</td><td>Vercel</td></tr>
+  </table>
+  <div class="num">5</div>
+</section>
+
+<!-- 6 · Architecture -->
+<section class="slide">
+  <div class="kicker">05 · Technique</div>
+  <h2>Architecture du code</h2>
+  <div class="ornament"><span></span></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card">
+      <h3>Organisation</h3>
+      <ul style="font-size:18px">
+        <li><code>app/</code>&nbsp;: pages, Server Actions (<code>app/actions</code>), proxys OpenStreetMap (<code>app/api</code>)</li>
+        <li><code>components/</code>&nbsp;: carte (navigateur uniquement), avis, comptes, interface</li>
+        <li><code>lib/osm</code>&nbsp;: grille de cellules, client Overpass, Nominatim</li>
+        <li><code>lib/repositories</code> et <code>lib/services</code>&nbsp;: accès aux données et logique métier</li>
+        <li><code>supabase/migrations</code>&nbsp;: schéma SQL, règles RLS, vue des moyennes</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Principes</h3>
+      <ul style="font-size:18px">
+        <li><b>Repository</b>&nbsp;: chaque requête SQL est isolée dans une classe qui reçoit son client Supabase.</li>
+        <li><b>Service</b>&nbsp;: la logique métier, testée avec de faux repositories.</li>
+        <li><b>Factory</b>&nbsp;: un seul endroit décide quel client reçoit chaque composant&nbsp;; le client admin ne sert qu'à enregistrer les cimetières.</li>
+        <li><b>Observer</b>&nbsp;: la carte s'abonne au cache des cimetières du navigateur.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="num">6</div>
+</section>
+
+<!-- 7 · Cellules -->
+<section class="slide">
+  <div class="kicker">06 · Technique</div>
+  <h2>Des cimetières chargés à la volée</h2>
+  <div class="ornament"><span></span></div>
+  <div class="grid" style="grid-template-columns:1.2fr 1fr;align-items:start">
+    <img class="shot" src="img/cellules-crop.png" alt="Découpage du monde en cellules" />
+    <div>
+      <p>Il existe des centaines de milliers de cimetières dans OpenStreetMap&nbsp;: rien n'est importé à l'avance.</p>
+      <ul>
+        <li>Le monde est découpé en <b>cellules de 0,1°</b>. Paris est dans la cellule <code>488_23</code>.</li>
+        <li>À partir du <b>zoom 12</b>, la carte ne demande que les cellules visibles, <b>16 au plus</b>, après <b>400 ms</b> sans mouvement.</li>
+        <li>Les cellules déjà chargées restent en mémoire&nbsp;; les doublons sont éliminés.</li>
+        <li>Dézoomé, seuls les cimetières déjà notés s'affichent.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="num">7</div>
+</section>
+
+<!-- 8 · Overpass -->
+<section class="slide">
+  <div class="kicker">07 · Technique</div>
+  <h2>OpenStreetMap, appelé côté serveur</h2>
+  <div class="ornament"><span></span></div>
+  <div class="grid" style="grid-template-columns:1fr 1.2fr;align-items:start">
+    <div>
+      <ul>
+        <li>Le navigateur n'appelle jamais OpenStreetMap&nbsp;: c'est le serveur Next.js qui interroge l'API Overpass.</li>
+        <li><b>Serveurs de secours</b> essayés dans l'ordre si l'un est saturé ou trop lent.</li>
+        <li>Réponse d'Overpass gardée en <b>cache 7 jours</b>&nbsp;; notes mises à jour en 60 s sur la carte.</li>
+        <li><b>Mode dégradé</b>&nbsp;: si tout est en panne, la carte affiche les cimetières déjà connus, avec un bandeau. Jamais d'écran bloquant.</li>
+      </ul>
+    </div>
+    <img class="shot" src="img/overpass-crop.png" alt="Requête vers les serveurs Overpass" />
+  </div>
+  <div class="num">8</div>
+</section>
+
+<!-- 9 · Données -->
+<section class="slide">
+  <div class="kicker">08 · Technique</div>
+  <h2>Les données</h2>
+  <div class="ornament"><span></span></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card">
+      <h3>Modèle de données (PostgreSQL)</h3>
+      <ul style="font-size:18px">
+        <li><code>profiles</code>&nbsp;: pseudo public, créé automatiquement à l'inscription.</li>
+        <li><code>cemeteries</code>&nbsp;: uniquement les cimetières déjà <b>consultés</b>&nbsp;; seul le serveur y écrit.</li>
+        <li><code>reviews</code>&nbsp;: les avis, avec contraintes SQL sur chaque champ et <code>unique (cemetery_id, user_id)</code>.</li>
+        <li><code>cemetery_ratings</code>&nbsp;: vue qui calcule le nombre d'avis et les moyennes.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Une fiche créée au premier clic</h3>
+      <ul style="font-size:18px">
+        <li>On cherche le cimetière en base.</li>
+        <li>S'il est absent, le serveur le redemande à Overpass…</li>
+        <li>… vérifie qu'il porte bien <code>landuse=cemetery</code> ou <code>amenity=grave_yard</code> (sinon&nbsp;: page 404 «&nbsp;Cette tombe est vide&nbsp;»)…</li>
+        <li>… puis l'enregistre. Les données viennent toujours d'OpenStreetMap, jamais du navigateur.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="num">9</div>
+</section>
+
+<!-- 10 · Sécurité -->
+<section class="slide">
+  <div class="kicker">09 · Sécurité</div>
+  <h2>Trois couches indépendantes</h2>
+  <div class="ornament"><span></span></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr;align-items:start">
+    <div class="grid" style="gap:16px">
+      <div class="layer"><b class="n">1</b><p><b>Validation zod côté serveur</b> dans chaque Server Action&nbsp;: une note de 6, une ambiance inconnue ou un commentaire vide sont refusés. La validation du navigateur n'est qu'un confort.</p></div>
+      <div class="layer"><b class="n">2</b><p><b>Identité revérifiée</b> avec <code>getUser()</code> dans chaque action. L'auteur d'un avis vient toujours de la session, jamais du formulaire.</p></div>
+      <div class="layer"><b class="n">3</b><p><b>Row Level Security et contraintes SQL</b>&nbsp;: chacun ne peut modifier ou supprimer que ses propres avis, et un avis ne peut pas changer de cimetière ni d'auteur.</p></div>
+      <p class="muted" style="font-size:17px">Les erreurs de la base sont traduites&nbsp;: un second avis sur le même cimetière affiche «&nbsp;Vous avez déjà donné votre avis sur ce cimetière&nbsp;», avec un lien pour le modifier.</p>
+    </div>
+    <img class="shot" src="img/securite-crop.png" alt="Les trois couches de sécurité" />
+  </div>
+  <div class="num">10</div>
+</section>
+
+<!-- 11 · Qualité -->
+<section class="slide">
+  <div class="kicker">10 · Qualité et mise en ligne</div>
+  <h2>Vérifié avant chaque livraison</h2>
+  <div class="ornament"><span></span></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card">
+      <h3>Contrôles</h3>
+      <ul>
+        <li><b>132 tests Vitest</b>&nbsp;: validation des avis, cellules, lecture des réponses Overpass, sécurité des redirections…</li>
+        <li><b>ESLint</b> et <b>TypeScript strict</b> sans erreur.</li>
+        <li><b>Build de production</b> Next.js.</li>
+        <li>Accessibilité&nbsp;: contraste AA, navigation au clavier, cibles tactiles de 44 px.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Mise en ligne</h3>
+      <ul>
+        <li>Déployé sur <b>Vercel</b>&nbsp;: <span style="color:var(--candle)">rip-avisore.vercel.app</span>.</li>
+        <li>Une tâche planifiée par jour garde le projet Supabase gratuit actif.</li>
+        <li>Aucun secret dans le dépôt&nbsp;: les clés sont dans les variables d'environnement.</li>
+        <li>Installation locale pas à pas dans le README.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="num">11</div>
+</section>
+
+<!-- 12 · Limites -->
+<section class="slide">
+  <div class="kicker">11 · Limites connues</div>
+  <h2>Ce qu'il faut savoir</h2>
+  <div class="ornament"><span></span></div>
+  <ul style="font-size:21px;max-width:1020px">
+    <li><b>Dépendance aux serveurs publics</b> Overpass et Nominatim&nbsp;: gratuits et partagés, ils sont parfois saturés. La première ouverture d'une zone peut prendre plusieurs secondes.</li>
+    <li>Dans ce cas, le <b>mode dégradé</b> affiche les cimetières déjà connus, et une fiche jamais consultée propose «&nbsp;Réessayer&nbsp;».</li>
+    <li>La recherche de lieu se lance à la validation, <b>sans autocomplétion</b>&nbsp;: c'est imposé par la politique d'usage de Nominatim.</li>
+    <li>Hors périmètre volontairement&nbsp;: photos, réinitialisation du mot de passe, connexion Google ou GitHub, modération.</li>
+  </ul>
+  <div class="num">12</div>
+</section>
+
+<!-- 13 · Vidéo -->
+<section class="slide">
+  <div class="kicker">12 · Vidéo</div>
+  <h2>La vidéo de présentation</h2>
+  <div class="ornament"><span></span></div>
+  <div style="position:absolute;left:72px;top:190px;width:704px;height:396px">
+    <img src="img/video-poster.png" alt="Image de la vidéo de présentation" style="width:100%;height:100%;border-radius:10px;border:1px solid var(--candle)" />
+    <svg viewBox="0 0 100 100" style="position:absolute;left:302px;top:148px;width:100px;height:100px" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="rgb(18 16 22 / 0.75)" stroke="#e0c078" stroke-width="4"/>
+      <path d="M40 30 L72 50 L40 70 Z" fill="#e0c078"/>
+    </svg>
+  </div>
+  <div style="position:absolute;left:820px;top:190px;width:390px">
+    <p style="font-size:20px">2 min 49 de stop motion narrée qui reprend le concept et les points techniques de ce dossier.</p>
+    <div class="card" style="margin-top:14px">
+      <h3>Pour la regarder</h3>
+      <ul style="font-size:17px">
+        <li><b>Adobe Acrobat Reader</b>&nbsp;: double-cliquez sur l'image. La vidéo est jointe à ce PDF.</li>
+        <li>Ou ouvrez le panneau <b>Pièces jointes</b> du lecteur PDF.</li>
+        <li>Dans un navigateur, qui ne lit pas les vidéos d'un PDF&nbsp;: ouvrez le fichier <code>rip-advisor-presentation.mp4</code> fourni avec ce dossier.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="num">13</div>
+</section>
+
+<!-- 14 · Liens -->
+<section class="slide" style="display:flex;flex-direction:column;justify-content:center">
+  <div class="kicker">Liens et crédits</div>
+  <h2 style="font-size:52px">Reposez en paix. <span style="color:var(--candle)">Notez en paix.</span></h2>
+  <div class="ornament"><span></span></div>
+  <table style="font-size:20px;max-width:900px">
+    <tr><td>Application</td><td>https://rip-avisore.vercel.app</td></tr>
+    <tr><td>Code source</td><td>https://github.com/Faonpingoin634/RIP-avisore</td></tr>
+    <tr><td>Données</td><td>© contributeurs OpenStreetMap, licence ODbL · API Overpass · géocodage Nominatim</td></tr>
+    <tr><td>Voix de la vidéo</td><td>ElevenLabs</td></tr>
+  </table>
+  <div class="num">14</div>
+</section>
+
+</body>
+</html>

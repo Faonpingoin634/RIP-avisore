@@ -49,3 +49,6 @@ next-env.d.ts
 
 # local editor settings
 /.claude/
+
+# dossier PDF (44 Mo, contient la vidéo) : régénérer avec node presentation/dossier/build-pdf.mjs
+presentation/dossier/RIP-Advisor-dossier.pdf
