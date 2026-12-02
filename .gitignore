@@ -45,6 +45,8 @@ next-env.d.ts
 
 # presentation video: heavy export and discarded voice tests
 /presentation/*.mp4
+# ...sauf la vidéo finale, versionnée pour le rendu (40 Mo, sous la limite GitHub de 100 Mo)
+!/presentation/rip-advisor-presentation.mp4
 /presentation/voice-samples/
 
 # local editor settings

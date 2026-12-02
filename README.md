@@ -83,7 +83,7 @@ Le cœur du projet est un **CRUD complet et sécurisé côté serveur** sur les 
 
 ### Vidéo de présentation (facultatif)
 
-Le dossier `presentation/` contient la vidéo de présentation narrée : scènes dans `video.html`, texte dans `narration.json`, voix déjà générées dans `voice/`. `node presentation/render.mjs` produit `presentation/rip-advisor-presentation.mp4` en une trentaine de secondes (Chrome requis, ce fichier n'est pas versionné). Régénérer la voix demande une clé ElevenLabs dans `presentation/.env` (`ELEVENLABS_API_KEY=…`) puis `node presentation/elevenlabs.mjs all <voice_id>`.
+Le dossier `presentation/` contient la vidéo de présentation narrée : scènes dans `video.html`, texte dans `narration.json`, voix déjà générées dans `voice/`. La vidéo finale est versionnée : [`presentation/rip-advisor-presentation.mp4`](presentation/rip-advisor-presentation.mp4). `node presentation/render.mjs` la régénère en une trentaine de secondes (Chrome requis). Régénérer la voix demande une clé ElevenLabs dans `presentation/.env` (`ELEVENLABS_API_KEY=…`) puis `node presentation/elevenlabs.mjs all <voice_id>`.
 
 ## Architecture
 
